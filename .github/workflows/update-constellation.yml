@@ -1,4 +1,4 @@
-name: Update profile constellation
+name: Update profile statistics and leviathan
 
 on:
   workflow_dispatch:
@@ -20,16 +20,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install "Pillow>=11,<14"
-      - run: python scripts/update_constellation.py
-      - name: Commit updated animation
+      - run: python -m pip install "Pillow>=11,<14" "fonttools>=4,<5"
+      - name: Refresh public data and animation
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/update_profile.py
+      - name: Commit updated assets
         run: |
-          if git diff --quiet -- assets/profile/constellation.gif; then
+          git add assets/profile/*.svg assets/profile/leviathan.gif
+          if git diff --cached --quiet; then
             echo "No changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/profile/constellation.gif
-          git commit -m "Refresh contribution constellation"
+          git commit -m "Refresh profile statistics and leviathan"
           git push
