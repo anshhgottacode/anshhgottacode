@@ -7,5 +7,7 @@
   <a href="https://github.com/anshhgottacode/legacy-java-modernizer"><img src="assets/profile/legacy-java-modernizer.svg" width="100%" alt="Legacy Java Modernizer — multi-module Java project for modernizing legacy applications."></a><br>
   <a href="https://github.com/anshhgottacode/change-detection-app"><img src="assets/profile/change-detection-app.svg" width="100%" alt="Change Detection App — image comparison using pixel-wise differences, SSIM and FastAPI."></a><br>
   <a href="https://github.com/anshhgottacode"><img src="assets/profile/statistics.svg" width="100%" alt="Public GitHub statistics and language distribution for featured repositories."></a><br>
-  <a href="https://github.com/anshhgottacode"><img src="assets/profile/activity-heading.svg" width="100%" alt="Activity — GitHub contribution calendar."><br><img src="assets/profile/leviathan.gif" width="100%" alt="A copper pixel leviathan swims through a midnight-blue cosmic ocean, eating contributed days and repeating."><br><img src="assets/profile/activity-footer.svg" width="100%" alt="Contribution calendar dates and intensity legend."></a>
+  <img src="assets/profile/activity-heading.svg" width="100%" alt="Activity — GitHub contribution calendar."><br>
+  <a href="assets/profile/contribution-static.svg"><img src="assets/profile/contribution-ocean.gif" width="100%" alt="View the cosmic ocean contribution graph."></a><br>
+  <img src="assets/profile/activity-footer.svg" width="100%" alt="Contribution calendar dates and intensity legend.">
 </div>

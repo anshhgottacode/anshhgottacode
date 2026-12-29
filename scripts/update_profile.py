@@ -70,14 +70,18 @@ def fetch():
             "languages":[{"name":k,"bytes":v} for k,v in sorted(counts.items(),key=lambda p:-p[1])]}
 
 # All labels are outlined using real font glyphs. No browser font fetching or rasterized text.
+def type_size(size,role):
+    return size if role=="pixel" else round(size*.80,2)
+
 def width(text,size,role):
+    size=type_size(size,role)
     font,_,cmap,upem=FONTS[role]
     return sum(font["hmtx"][cmap.get(ord(c),".notdef")][0] for c in text)*size/upem
 
 def label(x,y,t,size=17,fill=TEXT,role="sans",align="left"):
     t=str(t)
     font,gs,cmap,upem=FONTS[role]
-    scale=size/upem
+    scale=type_size(size,role)/upem
     if align=="right": x-=width(t,size,role)
     if align=="center": x-=width(t,size,role)/2
     paths=[]
@@ -102,7 +106,7 @@ def svg(name,w,h,parts,title,base=BG):
     body=f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img"><title>{escape(title)}</title>{rect(0,0,w,h,base)}{stars(w,h,sum(map(ord,name)))}'+''.join(parts)+'</svg>'
     (ASSETS/name).write_text(body,encoding="utf-8")
 def heading(y,text,col):
-    return [rect(34,y-10,10,10,"#263640"),rect(31,y-13,10,10,col),label(51,y,text,22,TEXT,"bold")]
+    return [rect(34,y-8,8,8,"#263640"),rect(31,y-11,8,8,col),label(51,y,text,22,TEXT,"bold")]
 
 def identity():
     # Re-express the existing user-provided pixel avatar as vector rectangles, preserving the palette.
@@ -115,15 +119,15 @@ def identity():
             while end<40 and avatar.getpixel((end,y))==c:end+=1
             p.append(rect(33+x*2,19+y*2,(end-x)*2,2,"#%02x%02x%02x"%c));x=end
     p.extend([rect(26,12,13,3,"#c2d2e4"),rect(26,12,3,13,"#c2d2e4"),rect(107,103,13,3,"#c2d2e4"),rect(117,93,3,13,"#c2d2e4"),
-              label(139,32,"~/ anshhgottacode",15,BLUE,"mono"),label(139,69,"ANSH KUMAR SINGH",40,TEXT,"pixel"),label(139,94,"Computer Science & Engineering",17,MUTED,"mono"),
+              label(139,32,"~/ anshhgottacode",15,BLUE,"mono"),label(139,69,"ANSH KUMAR SINGH",37,TEXT,"pixel"),label(139,94,"Computer Science & Engineering",17,MUTED,"mono"),
               label(31,145,"Building, debugging and learning in public.",19,TEXT)])
     first="Currently exploring ";second="backend development";third=" with "
     x=31
     for t,col in [(first,MUTED),(second,BLUE),(third,MUTED),("Spring Boot.",JADE)]:
         p.append(label(x,174,t,18,col));x+=width(t,18,"sans")
     svg("identity.svg",960,192,p,"Ansh Kumar Singh — Computer Science & Engineering")
-    svg("linkedin.svg",144,46,[label(31,27,"LinkedIn",16,GOLD,"mono"),line(31,32,107,32,GOLD)],"LinkedIn")
-    svg("email.svg",816,46,[label(12,27,"Email",16,GOLD,"mono"),line(12,32,60,32,GOLD)],"Email")
+    svg("linkedin.svg",144,46,[label(31,27,"LinkedIn",16,GOLD,"mono"),line(31,30,round(31+width("LinkedIn",16,"mono")),30,GOLD)],"LinkedIn")
+    svg("email.svg",816,46,[label(12,27,"Email",16,GOLD,"mono"),line(12,30,round(12+width("Email",16,"mono")),30,GOLD)],"Email")
     p=[line(30,0,930,0)]+heading(40,"Tech stack",BLUE)
     x=31
     for t in ["Java","Spring Boot","React","MySQL","Maven","Git","GitHub","AI / LLM APIs"]:
@@ -245,10 +249,17 @@ def animation(data):
         if not count and (x*29+y*13)%47==0:
             px=(left+x*step+3)*scale;py=(top+y*step+3)*scale
             d.rectangle((px,py,px+4*scale-1,py+scale-1),fill="#34566a")
+    fallback=[rect(left,top-6,(weeks-1)*step+size,7*step+6,"#0a1421")]
+    for (x,y),(_,count,level) in board.items():
+        wave=math.sin(x*.45+y*.8)*.5+math.sin(x*.23-y*1.5)*.5
+        depth=round(25+y*1.5+wave*5);water="#%02x%02x%02x"%(round(10+wave*3)+3,depth+5,depth+16)
+        fallback.append(rect(left+x*step,top+y*step,size,size,COLORS[max(0,min(4,level))] if count else water,rx=2))
+    svg("contribution-static.svg",960,161,fallback,"Static cosmic ocean contribution graph")
     route=route_for(board);fed=set();number=0;frames=[];durations=[]
-    font=ImageFont.truetype(str(FONTDIR/"DejaVuSansMono.ttf"),15*scale)
-    bold=ImageFont.truetype(str(FONTDIR/"DejaVuSans-Bold.ttf"),18*scale)
+    font=ImageFont.truetype(str(FONTDIR/"DejaVuSansMono.ttf"),12*scale)
+    bold=ImageFont.truetype(str(FONTDIR/"DejaVuSans-Bold.ttf"),15*scale)
     sprites={}
+    palette=None
     def direction(a,b):
         diff=(b[0]-a[0],b[1]-a[1]);return DIRS.index(diff) if diff in DIRS else 0
     for i,pos in enumerate(route):
@@ -266,11 +277,18 @@ def animation(data):
             frame.paste(sprites[key],(px,py))
         dr.text((31*scale,6*scale),str(number),font=bold,fill=JADE)
         dr.text((31*scale+dr.textlength(str(number),font=bold)+11*scale,8*scale),("contribution devoured" if number==1 else "contributions devoured"),font=font,fill=MUTED)
-        frames.append(frame.quantize(colors=128,dither=Image.Dither.NONE));durations.append(140)
+        if palette is None:
+            # One shared palette means unchanged pixels can be encoded as GIF frame deltas.
+            sample=Image.new("RGB",(W,H+12),BG)
+            sample.paste(frame,(0,0))
+            for k,role in enumerate(("head","bite","body","tail")):
+                sample.paste(sprite(role,0,k%2),(k*12,H))
+            palette=sample.quantize(colors=128,dither=Image.Dither.NONE)
+        frames.append(frame.quantize(palette=palette,dither=Image.Dither.NONE));durations.append(140)
     assert number==sum(n for _,n,_ in board.values()),(number,data["contributions"])
     durations[-1]=1500
-    path=ASSETS/"leviathan.gif";temp=path.with_suffix(".tmp.gif")
-    frames[0].save(temp,save_all=True,append_images=frames[1:],duration=durations,loop=0,optimize=True,disposal=2)
+    path=ASSETS/"contribution-ocean.gif";temp=path.with_suffix(".tmp.gif")
+    frames[0].save(temp,save_all=True,append_images=frames[1:],duration=durations,loop=0,optimize=True,disposal=1)
     with Image.open(temp) as im:
         assert im.size==(W,H) and im.n_frames>1
     temp.replace(path)
