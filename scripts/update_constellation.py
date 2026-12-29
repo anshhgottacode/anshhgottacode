@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 USER = "anshhgottacode"
-BG = "#0c111b"
+BG = "#0d1019"
 COLORS = ["#262e3b", "#657387", "#8c9aab", "#b7c4d3", "#f1f4fa"]
 
 
@@ -97,12 +97,12 @@ def render(data, output):
     weeks=(end-start).days//7+1
     if not 50 <= weeks <= 55:
         raise ValueError("Unexpected week count")
-    W,H=960,210
-    left,top,step,size=24,64,17,13
+    W,H=960,266
+    left,top,step,size=30,116,17,13
     if weeks>53: step=16
-    font=ImageFont.load_default(size=15)
-    small=ImageFont.load_default(size=12)
-    bold=ImageFont.load_default(size=20)
+    font=ImageFont.load_default(size=17)
+    small=ImageFont.load_default(size=14)
+    bold=ImageFont.load_default(size=23)
     positions=[]
     for date,count,level in rows:
         day=dt.date.fromisoformat(date)
@@ -118,13 +118,21 @@ def render(data, output):
         strength=smooth((t-.6)/2.1)*(1-smooth((t-14.6)/2.7))
         img=Image.new("RGB",(W,H),BG)
         draw=ImageDraw.Draw(img)
+        # A sparse, fixed pixel starfield echoes the profile's other panels.
+        for sx,sy in [(90,18),(415,31),(581,12),(804,42),(907,78),(167,86),(532,246),(699,254),(242,250)]:
+            draw.rectangle((sx,sy,sx+1,sy+1),fill="#192230")
+        draw.rectangle((32,29,42,39),fill="#31564b")
+        draw.rectangle((30,27,39,36),fill="#89c4b0")
+        draw.text((51,20),"Activity",font=ImageFont.load_default(size=21),fill="#e4e7ef")
+        label="GitHub profile"
+        draw.text((928-draw.textlength(label,font=small),24),label,font=small,fill="#b4bbc9")
         metrics=[(data['contributions'],'contributions'),(data['repos'],'public repos'),(data['followers'],'followers'),(data['stars'],'stars')]
-        x=24
+        x=30
         for n,label in metrics:
             label = label.rstrip('s') if n==1 and label in ('followers','stars') else label
-            draw.text((x,14),str(n),font=bold,fill="#e7edf6")
+            draw.text((x,55),str(n),font=bold,fill="#e7edf6")
             advance=draw.textlength(str(n),font=bold)+8
-            draw.text((x+advance,20),label,font=small,fill="#aab7c8")
+            draw.text((x+advance,61),label,font=small,fill="#aab7c8")
             x+=advance+draw.textlength(label,font=small)+34
         last_month=None; last_week=-3
         for day,count,level,x,y in positions:
@@ -132,7 +140,7 @@ def render(data, output):
             if day.month!=last_month:
                 last_month=day.month
                 if day.day<=7 and week-last_week>=3 and week<=weeks-2:
-                    draw.text((x,44),day.strftime("%b"),font=small,fill="#8d9bae")
+                    draw.text((x,94),day.strftime("%b"),font=small,fill="#8d9bae")
                     last_week=week
             draw.rectangle((x,y,x+size-1,y+size-1),fill=mix(COLORS[level],BG,strength*(.72 if level==0 else .55)))
         progress=clamp((t-1.1)/7.8)
@@ -151,11 +159,11 @@ def render(data, output):
             draw.line((x-r,y,x+r,y),fill=glow,width=1)
             draw.line((x,y-r,x,y+r),fill=glow,width=1)
             draw.rectangle((x-1,y-1,x+1,y+1),fill=mix("#fff4d6" if level>=3 else "#eaf7ff",BG,1-a))
-        draw.text((24,190),f"{start:%b %Y} - {end:%b %Y}  ·  GitHub snapshot {end:%d %b %Y}",font=small,fill="#aab7c8")
-        draw.text((795,190),"Less",font=small,fill="#aab7c8")
+        draw.text((30,245),f"{start:%b %Y} - {end:%b %Y}  ·  GitHub snapshot {end:%d %b %Y}",font=small,fill="#aab7c8")
+        draw.text((790,245),"Less",font=small,fill="#aab7c8")
         for j,c in enumerate(COLORS):
-            draw.rectangle((826+j*14,190,836+j*14,200),fill=c)
-        draw.text((899,190),"More",font=small,fill="#aab7c8")
+            draw.rectangle((826+j*14,245,836+j*14,255),fill=c)
+        draw.text((900,245),"More",font=small,fill="#aab7c8")
         frames.append(img)
     output.parent.mkdir(parents=True,exist_ok=True)
     temp=output.with_suffix(".tmp.gif")
